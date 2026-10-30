@@ -1,0 +1,194 @@
+@import url('https://fonts.googleapis.com/css2?family=Anton&family=DM+Sans:ital,opsz,wght@0,9..40,100..1000;1,9..40,100..1000&family=Dancing+Script:wght@400..700&family=IBM+Plex+Mono:ital,wght@0,100;0,200;0,300;0,400;0,500;0,600;0,700;1,100;1,200;1,300;1,400;1,500;1,600;1,700&family=Knewave&family=Montserrat:ital,wght@0,100..900;1,100..900&family=Noto+Sans+Hebrew:wght@100..900&family=Poppins:ital,wght@0,100;0,200;0,300;0,400;0,500;0,600;0,700;0,800;0,900;1,100;1,200;1,300;1,400;1,500;1,600;1,700;1,800;1,900&family=Press+Start+2P&display=swap');
+
+* {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+}
+
+body {
+    background-color: #eef1eb;
+    overflow-x: hidden;
+    color: #111111;
+    line-height: 1.6;
+    min-height: 100vh;
+    font-family: "Montserrat", sans-serif;
+}
+
+.wrapped {
+    width: 100%;
+    min-height: 100vh;
+    display: grid;
+    grid-template-columns: minmax(0, 1.1fr) minmax(360px, .9fr);
+    align-items: center;
+    gap: clamp(48px, 8vw, 112px);
+    margin: 0;
+    padding: clamp(48px, 8vw, 120px);
+    background: #fff;
+    color: #20231e;
+}
+
+.top {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.top img {
+    display: block;
+    width: min(100%, 480px);
+    height: auto;
+}
+
+@media (min-width: 769px) {
+    .top {
+        min-height: 420px;
+        overflow: hidden;
+    }
+
+    .top img {
+        width: min(100%, 640px);
+        transform: scale(2.2);
+    }
+}
+
+.bottom h1 {
+    margin-bottom: 18px;
+    font-size: clamp(38px, 4.5vw, 58px);
+    font-weight: 700;
+    line-height: 1.08;
+    letter-spacing: -.04em;
+}
+
+.bottom p {
+    max-width: 440px;
+    margin-bottom: 30px;
+    color: #666c61;
+    font-size: 17px;
+    line-height: 1.7;
+}
+
+.bottom button {
+    min-height: 52px;
+    padding: 0 26px;
+    border: 1px solid #2a3b19;
+    border-radius: 8px;
+    background: #2a3b19;
+    color: #fff;
+    font: inherit;
+    font-weight: 700;
+    cursor: pointer;
+    transition: background-color .15s ease, color .15s ease;
+}
+
+.bottom button:hover {
+    background: #3d5425;
+}
+
+.home-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+}
+
+.home-button {
+    display: inline-flex;
+    min-height: 52px;
+    align-items: center;
+    justify-content: center;
+    padding: 0 24px;
+    border: 1px solid #2a3b19;
+    border-radius: 8px;
+    font: inherit;
+    font-weight: 700;
+    text-decoration: none;
+    transition: background-color .15s ease, color .15s ease;
+}
+
+.home-button-primary {
+    background: #2a3b19;
+    color: #fff;
+}
+
+.home-button-primary:hover {
+    background: #3d5425;
+}
+
+.home-button-secondary {
+    background: #fff;
+    color: #2a3b19;
+}
+
+.home-button-secondary:hover {
+    background: #f1f4ee;
+}
+
+@media(max-width: 768px) {
+    body{
+        display: flex;
+        min-height: 100vh;
+        align-items: center;
+        justify-content: center;
+    }
+    .wrapped {
+        display: block;
+        width: 100%;
+        min-height: 100vh;
+        max-width: 1200px;
+        margin: 0 auto;
+        padding: 20px;
+        border-radius: 0;
+        background: #fff;
+        color: #111;
+        box-shadow: none;
+    }
+
+    .top img{
+        width: 100%;
+        transform: none;
+    }
+
+    .bottom {
+        padding: 0 25px 0 25px;
+    }
+
+    .bottom h1{
+        font-size: 30px;
+        font-weight: 800;
+        padding-bottom: 5px;
+        line-height: 1;
+    }
+
+    .bottom p{
+        font-size: 15px;
+        font-weight: 500;
+        padding-bottom: 25px;
+        line-height: 1.2;
+    }
+
+    .bottom button {
+        min-height: 0;
+        padding: 15px 0;
+        border-radius: 25px;
+        border: .5px solid #2a3b19;
+        background-color: #2a3b19;
+        color: white;
+    }
+
+    .bottom button{
+        font-size: 14px;
+        font-weight: 800;
+        width: 100%;
+    }
+
+    .home-actions {
+        flex-direction: column;
+    }
+
+    .home-button {
+        width: 100%;
+        min-height: 48px;
+        border-radius: 25px;
+    }
+}
