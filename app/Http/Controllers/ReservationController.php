@@ -96,30 +96,31 @@ class ReservationController extends Controller
             ->keyBy('table_number');
 
         $requestedStart = Carbon::parse($reservation->reservation_date . ' ' . $reservation->reservation_time);
-        $requestedEnd   = $requestedStart->copy()->addMinutes(120);
+        $requestedEnd   = $requestedStart->copy()->addHours(5); // Durasi 5 Jam
 
         // KEDALUWARSAKAN PESANAN LAMA YANG GAGAL BAYAR (> 15 MENIT) AGAR MEJA KEMBALI HIJAU
         Reservation::where('status', 'pending_payment')
             ->where('updated_at', '<', now()->subMinutes(15))
             ->update(['status' => 'expired', 'deposit_status' => 'failed']);
 
-        // AMBIL DATA MEJA YANG SIBUK (PERBAIKAN WHEREDATE UNTUK SQLITE)
+        // AMBIL DATA MEJA YANG SIBUK (PERBAIKAN SQLITE DATE CHECK)
         $existingReservations = Reservation::whereNotNull('table_number')
             ->where('id', '!=', $reservation->id)
-            ->whereDate('reservation_date', $reservation->reservation_date)
+            ->whereIn('status', ['draft', 'pending_payment', 'confirmed'])
             ->where(function ($query) {
+                // Kecualikan draft yang sudah lebih dari 15 menit agar tidak menghalangi meja
                 $query->whereIn('status', ['pending_payment', 'confirmed'])
-                    ->orWhere(function ($q) {
-                        $q->where('status', 'draft')
-                          ->where('updated_at', '>=', now()->subMinutes(15));
-                    });
+                      ->orWhere(function ($q) {
+                          $q->where('status', 'draft')
+                            ->where('updated_at', '>=', now()->subMinutes(15));
+                      });
             })
             ->get();
 
         $busyTables = [];
         foreach ($existingReservations as $exist) {
             $existStart = Carbon::parse($exist->reservation_date . ' ' . $exist->reservation_time);
-            $existEnd   = $existStart->copy()->addMinutes(120);
+            $existEnd   = $existStart->copy()->addHours(5); // Sesuaikan dengan batas 5 Jam
 
             if ($existStart < $requestedEnd && $existEnd > $requestedStart) {
                 $busyTables[$exist->table_number] = $exist->status;
@@ -150,17 +151,18 @@ class ReservationController extends Controller
         }
 
         $requestedStart = Carbon::parse($reservation->reservation_date . ' ' . $reservation->reservation_time);
-        $requestedEnd   = $requestedStart->copy()->addHours(5);
+        $requestedEnd   = $requestedStart->copy()->addHours(5); // 5 Jam
 
+        // Cek kembali ketersediaan untuk mencegah 2 orang menekan simpan meja di detik yang sama
         $isOccupied = Reservation::where('table_number', $table->table_number)
             ->where('id', '!=', $reservation->id)
-            ->whereDate('reservation_date', $reservation->reservation_date)
+            ->whereIn('status', ['draft', 'pending_payment', 'confirmed'])
             ->where(function ($query) {
                 $query->whereIn('status', ['pending_payment', 'confirmed'])
-                    ->orWhere(function ($q) {
-                        $q->where('status', 'draft')
-                          ->where('updated_at', '>=', now()->subMinutes(15));
-                    });
+                      ->orWhere(function ($q) {
+                          $q->where('status', 'draft')
+                            ->where('updated_at', '>=', now()->subMinutes(15));
+                      });
             })
             ->get()
             ->contains(function ($exist) use ($requestedStart, $requestedEnd) {
