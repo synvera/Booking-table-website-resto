@@ -11,8 +11,23 @@ body::-webkit-scrollbar {
     display: none;
 }
 
+/* Efek animasi perpindahan halaman yang smooth */
+@keyframes fadeIn {
+    from {
+        opacity: 0;
+        transform: translateY(6px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
 
-body {
+
+html, body {
+    animation: fadeIn 0.35s ease-out forwards;
+    color-scheme: light only;
+    background-color: #ffffff !important;
     background-color: #ffffff;
     overflow-x: hidden;
     color: #111111;

@@ -7,7 +7,23 @@
     font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
 }
 
-body {
+/* Efek animasi perpindahan halaman yang smooth */
+@keyframes fadeIn {
+    from {
+        opacity: 0;
+        transform: translateY(6px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+
+html, body {
+    animation: fadeIn 0.35s ease-out forwards;
+    color-scheme: light only;
+    background-color: #ffffff !important;
     background-color: #eef1eb;
     overflow-x: hidden;
     color: #111111;
@@ -122,6 +138,37 @@ body {
 
 .home-button-secondary:hover {
     background: #f1f4ee;
+}
+
+/* ==========================================================
+   TRANSISI TOMBOL LANDING PAGE
+   ========================================================== */
+.bottom button, 
+.home-button, 
+.btn-primary, 
+.btn-secondary, 
+.btn-view-menu, 
+.btn-send {
+    transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1) !important;
+}
+
+.bottom button:active, 
+.home-button:active, 
+.btn-primary:active, 
+.btn-secondary:active, 
+.btn-view-menu:active, 
+.btn-send:active {
+    transform: scale(0.96) !important; /* Efek sentuh saat ditekan di layar HP */
+}
+
+.bottom button:hover, 
+.home-button:hover, 
+.btn-primary:hover, 
+.btn-secondary:hover, 
+.btn-view-menu:hover, 
+.btn-send:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 6px 16px rgba(42, 59, 25, 0.25);
 }
 
 @media(max-width: 768px) {

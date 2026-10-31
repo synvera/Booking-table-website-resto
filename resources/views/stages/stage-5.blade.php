@@ -3,8 +3,15 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="color-scheme" content="light only">
     <link rel="icon" type="image/png" href="{{ asset('assets/brand/white.png') }}">
     <link rel="stylesheet" href="{{ asset('css/stage-flow.css') }}">
+    <style>
+        html, body {
+            color-scheme: light only;
+            background-color: #ffffff !important;
+        }
+    </style>
     <title>{{ $isSubmitted ? 'Reservation Submitted' : 'Review Your Reservation' }}</title>
 </head>
 <body>
@@ -45,6 +52,8 @@
 
                 <form method="POST" action="{{ route('reservation.stage5.store') }}">
                     @csrf
+                    <!-- Input tersembunyi agar lolos validasi saat melanjutkan pembayaran -->
+                    <input type="hidden" name="confirm_reservation" value="1">
                     <button class="button button-primary" type="submit">Pay deposit now</button>
                 </form>
                 <p class="history-link"><a href="{{ route('reservation.history') }}">View reservation history</a></p>
@@ -60,7 +69,7 @@
         <ul class="review-list">
             <li><span class="review-label">Date</span><span class="review-value">{{ \Carbon\Carbon::parse($reservation->reservation_date)->format('F j, Y') }}</span></li>
             
-            <!-- Perubahan Waktu: Menampilkan rentang 2 jam -->
+            <!-- Menampilkan rentang waktu 5 jam -->
             <li>
                 <span class="review-label">Time</span>
                     <span class="review-value">
@@ -83,11 +92,11 @@
         </ul>
 
         <section class="area-section">
-            <h2>Pembayaran DP & Kebijakan</h2>
-            <p>DP per booking: <strong>Rp{{ number_format($depositAmount, 0, ',', '.') }}</strong></p>
-            <p class="field-hint">Pembayaran diproses dengan aman melalui Midtrans. Pilihan metode pembayaran ditampilkan setelah Anda melanjutkan.</p>
+            <h2>Deposit Payment & Policies</h2>
+            <p>Deposit per booking: <strong>Rp{{ number_format($depositAmount, 0, ',', '.') }}</strong></p>
+            <p class="field-hint">Payments are securely processed through Midtrans. Payment method options will be displayed after you proceed.</p>
             
-            <!-- Kotak Notifikasi 2 Jam -->
+            <!-- Kotak Peringatan Batas 5 Jam -->
             <p class="notice" style="margin-top: 15px; font-weight: bold; color: #975a16; background-color: #feebc8; border: 1px solid #fbd38d;">
                 ⚠️ Important: To accommodate all our guests, table reservations are strictly limited to a maximum of 5 hours.
             </p>
@@ -97,12 +106,11 @@
             @csrf
             <label class="reservation-confirmation">
                 <input type="checkbox" name="confirm_reservation" value="1" required>
-                <!-- Update teks persetujuan checkbox -->
-                <span>I confirm that the reservation details are correct and I agree to the 2-hour dining limit.</span>
+                <span>I confirm that the reservation details are correct and I agree to the 5-hour dining limit.</span>
             </label>
             <div class="form-actions">
                 <a class="button button-secondary" href="{{ route('reservation.stage4') }}">Back</a>
-                <button class="button button-primary" type="submit">Bayar DP Rp{{ number_format($depositAmount, 0, ',', '.') }}</button>
+                <button class="button button-primary" type="submit">Pay Rp{{ number_format($depositAmount, 0, ',', '.') }} Deposit</button>
             </div>
         </form>
     @endif

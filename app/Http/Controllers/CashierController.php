@@ -23,31 +23,21 @@ class CashierController extends Controller
     {
         $isAuthenticated = $this->isAuthenticated();
         
-        // HAPUS BARIS INI: $errors = []; 
-        
         $notice = session('cashier_notice', '');
         session()->forget('cashier_notice');
         $bookings = collect();
+        $reservations = collect();
         $bookingUpdatesSnapshot = [];
 
         if ($isAuthenticated) {
-            // Bersihkan pesanan gantung lama
-            Reservation::where('status', 'pending_payment')
-                ->where('updated_at', '<', now()->subMinutes(15))
-                ->update(['status' => 'expired', 'deposit_status' => 'failed']);
-
-            // Ambil semua pesanan aktif
+            // Ambil SEMUA pesanan yang sudah memilih meja tanpa membuang status gantung lama secara agresif
             $bookings = Reservation::whereNotNull('table_number')
-                ->where(function ($query) {
-                    $query->whereIn('status', ['pending_payment', 'confirmed'])
-                          ->orWhere(function ($q) {
-                              $q->where('status', 'draft')
-                                ->where('updated_at', '>=', now()->subMinutes(15));
-                          });
-                })
                 ->latest('created_at')
                 ->latest('id')
                 ->get();
+
+            // Samakan variabel $reservations dengan $bookings
+            $reservations = $bookings;
 
             // Format data untuk pengecekan notifikasi real-time (Polling)
             $bookingUpdatesSnapshot = $bookings->map(function ($booking) {
@@ -59,8 +49,7 @@ class CashierController extends Controller
             })->toArray();
         }
 
-        // HAPUS 'errors' dari dalam compact
-        return view('cashier', compact('isAuthenticated', 'notice', 'bookings', 'bookingUpdatesSnapshot'));
+        return view('cashier', compact('isAuthenticated', 'notice', 'bookings', 'reservations', 'bookingUpdatesSnapshot'));
     }
 
     // Endpoint API untuk mengecek pembaruan data secara real-time (Polling JSON)
@@ -70,19 +59,9 @@ class CashierController extends Controller
             return response()->json(['error' => 'Cashier authentication is required.'], 401);
         }
 
-        Reservation::where('status', 'pending_payment')
-            ->where('updated_at', '<', now()->subMinutes(15))
-            ->update(['status' => 'expired', 'deposit_status' => 'failed']);
-
         $bookings = Reservation::select('id', 'status', 'updated_at')
             ->whereNotNull('table_number')
-            ->where(function ($query) {
-                $query->whereIn('status', ['pending_payment', 'confirmed'])
-                      ->orWhere(function ($q) {
-                          $q->where('status', 'draft')
-                            ->where('updated_at', '>=', now()->subMinutes(15));
-                      });
-            })->get();
+            ->get();
 
         return response()->json(['bookings' => $bookings]);
     }
@@ -119,15 +98,7 @@ class CashierController extends Controller
                 return back()->withErrors(['delete' => 'The verification password is incorrect. No bookings were deleted.']);
             }
 
-            $deletedCount = Reservation::whereIn('id', $reservationIds)
-                ->whereNotNull('table_number')
-                ->where(function ($query) {
-                    $query->whereIn('status', ['pending_payment', 'confirmed'])
-                          ->orWhere(function ($q) {
-                              $q->where('status', 'draft')
-                                ->where('updated_at', '>=', now()->subMinutes(15));
-                          });
-                })->delete();
+            $deletedCount = Reservation::whereIn('id', $reservationIds)->delete();
 
             if ($deletedCount > 0) {
                 $notice = $deletedCount === 1

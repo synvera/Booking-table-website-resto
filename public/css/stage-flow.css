@@ -6,7 +6,22 @@ body::-webkit-scrollbar {
     display: none;
 }
 
-body {
+/* Transisi pergerakan muncul dari bawah yang halus */
+@keyframes fadeInUpSmooth {
+    0% {
+        opacity: 0;
+        transform: translateY(20px);
+    }
+    100% {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+/* PENTING: Hapus properti animation dari html & body agar position: fixed modal tidak rusak */
+html, body {
+    color-scheme: light only;
+    background-color: #ffffff !important;
     margin: 0;
     padding: 32px 18px 56px;
     background: #f5f6f2;
@@ -15,9 +30,18 @@ body {
     line-height: 1.5;
 }
 
+/* Terapkan animasi transisi hanya pada pembungkus konten utama */
 .booking-page {
     width: min(1000px, 100%);
     margin: 0 auto;
+    animation: fadeInUpSmooth 0.4s ease-out forwards;
+}
+
+/* Mengunci scroll total pada halaman utama saat modal terbuka */
+body.modal-open {
+    overflow: hidden !important;
+    height: 100vh !important;
+    touch-action: none !important;
 }
 
 .page-home-navigation {
@@ -889,6 +913,77 @@ body:has(.cashier-booking-selection input[type="checkbox"]:checked) .cashier-del
     margin: 16px 0 0;
 }
 
+/* ==========================================================
+   TAMBAHAN EFEK TRANSISI & INTERAKSI TOMBOL (UNTUK HP & DESKTOP)
+   ========================================================== */
+.button, 
+.home-button, 
+.floor-table, 
+.table-option {
+    transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1) !important;
+}
+
+.button:active, 
+.home-button:active {
+    transform: scale(0.96);
+}
+
+.button-primary:hover, 
+.home-button-primary:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 4px 12px rgba(42, 59, 25, 0.2);
+}
+
+.button-secondary:hover, 
+.home-button-secondary:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
+}
+
+/* ==========================================================
+   STYLING POP-UP MODAL OVERLAY (KUNCI DI TENGAH VIEWPORT)
+   ========================================================== */
+body > .modal-overlay,
+.modal-overlay {
+    position: fixed !important;
+    top: 0 !important;
+    left: 0 !important;
+    right: 0 !important;
+    bottom: 0 !important;
+    width: 100vw !important;
+    height: 100vh !important;
+    background: rgba(0, 0, 0, 0.65) !important;
+    display: flex !important;
+    justify-content: center !important;
+    align-items: center !important;
+    z-index: 999999 !important;
+    opacity: 0;
+    visibility: hidden;
+    transition: opacity 0.2s ease, visibility 0.2s ease;
+    transform: none !important; 
+}
+
+body > .modal-overlay.active,
+.modal-overlay.active {
+    opacity: 1 !important;
+    visibility: visible !important;
+}
+
+/* Konten Modal berada tepat di tengah */
+body > .modal-overlay .modal-content,
+.modal-content {
+    background: #fff !important;
+    width: 90% !important;
+    max-width: 440px !important;
+    border-radius: 12px !important;
+    padding: 24px !important;
+    box-shadow: 0 10px 40px rgba(0,0,0,0.4) !important;
+    position: relative !important;
+    max-height: 85vh !important;
+    overflow-y: auto !important;
+    margin: auto !important;
+}
+
 @media (max-width: 520px) {
     .history-toolbar,
     .history-card-heading {
@@ -908,23 +1003,76 @@ body:has(.cashier-booking-selection input[type="checkbox"]:checked) .cashier-del
     }
 }
 
+/* ==========================================================
+   PERBAIKAN ATURAN MEDIA PRINT (KASIR & HALAMAN HISTORY)
+   ========================================================== */
 @media print {
-    body {
-        padding: 0;
-        background: #fff;
-    }
-
+    /* 1. Sembunyikan elemen tombol dan dekorasi yang tidak perlu */
     .no-print,
-    .cashier-home {
+    .modal-close-btn,
+    .modal-actions,
+    .page-home-navigation,
+    .history-toolbar,
+    .cashier-delete-floating,
+    button,
+    input[type="checkbox"] {
         display: none !important;
     }
 
-    .booking-page {
-        width: 100%;
+    /* 2. Reset dokumen dasar saat dicetak */
+    html, body {
+        overflow: visible !important;
+        height: auto !important;
+        margin: 0 !important;
+        padding: 10px !important;
+        background: #ffffff !important;
+        color: #000000 !important;
     }
 
-    .history-card {
-        border-color: #aaa;
+    /* 3. KONDISI A: CETAK STRUK DARI MODAL POP-UP (KASIR) */
+    body:has(.modal-overlay.active) * {
+        visibility: hidden !important;
+    }
+
+    body:has(.modal-overlay.active) #bookingModal,
+    body:has(.modal-overlay.active) #bookingModal *,
+    body:has(.modal-overlay.active) #print-area,
+    body:has(.modal-overlay.active) #print-area * {
+        visibility: visible !important;
+    }
+
+    body:has(.modal-overlay.active) .modal-overlay {
+        position: static !important;
+        width: 100% !important;
+        height: auto !important;
+        background: transparent !important;
+        display: block !important;
+        opacity: 1 !important;
+    }
+
+    body:has(.modal-overlay.active) .modal-content,
+    body:has(.modal-overlay.active) #print-area {
+        position: absolute !important;
+        left: 0 !important;
+        top: 0 !important;
+        width: 100% !important;
+        max-width: 100% !important;
+        margin: 0 !important;
+        padding: 10px !important;
+        box-shadow: none !important;
+        border: none !important;
+        background: #ffffff !important;
+    }
+
+    /* 4. KONDISI B: CETAK DARI HALAMAN HISTORY (TANPA MODAL AKTIF) */
+    body:not(:has(.modal-overlay.active)) .history-card,
+    body:not(:has(.modal-overlay.active)) .history-list {
+        visibility: visible !important;
+        box-shadow: none !important;
+        border: 1px solid #ccc !important;
+        break-inside: avoid !important;
+        page-break-inside: avoid !important;
+        margin-bottom: 20px !important;
     }
 }
 
