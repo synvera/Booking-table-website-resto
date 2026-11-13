@@ -80,6 +80,7 @@ class ReservationController extends Controller
             return redirect()->route('reservation.stage1');
         }
 
+        // array no table {#96a, 10} {#96a,10}
         $tablePositions = [
             '1' => [13.18, 12.66], '2' => [27.58, 12.66], '3' => [39.81, 12.66],
             '4' => [49.86, 12.66], '5' => [63.18, 12.66], '6' => [81.93, 14.64],

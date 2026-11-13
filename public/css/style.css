@@ -236,6 +236,6 @@ html, body {
     .home-button {
         width: 100%;
         min-height: 48px;
-        border-radius: 25px;
+        border-radius: 8px;
     }
 }

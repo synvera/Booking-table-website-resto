@@ -1,10 +1,10 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="id">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <link rel="stylesheet" href="{{ asset('css/stage-flow.css') }}">
-    <title>Reservation History</title>
+    <title>Riwayat Reservasi</title>
     <!-- Library JsBarcode untuk membuat barcode asli yang bisa discan -->
     <script src="https://cdn.jsdelivr.net/npm/jsbarcode@3.11.5/dist/JsBarcode.all.min.js"></script>
     <style>
@@ -80,13 +80,13 @@
 </head>
 <body>
 <main class="booking-page">
-    <nav class="page-home-navigation no-print" aria-label="Page navigation">
-        <a class="page-home-link" href="{{ route('home') }}">Back to home</a>
+    <nav class="page-home-navigation no-print" aria-label="Navigasi halaman">
+        <a class="page-home-link" href="{{ route('home') }}">Kembali ke beranda</a>
     </nav>
     <header class="page-heading no-print">
-        <p class="eyebrow">Your bookings</p>
-        <h1>Reservation history</h1>
-        <p>View your reservation details and deposit payment records.</p>
+        <p class="eyebrow">Reservasi Anda</p>
+        <h1>Riwayat reservasi</h1>
+        <p>Lihat detail reservasi dan catatan pembayaran uang muka.</p>
     </header>
 
     @if (!empty($errors))
@@ -97,75 +97,92 @@
 
     @if ($reservations->isEmpty())
         <section class="area-section">
-            <p>There are no reservations in this browser yet.</p>
-            <a class="button button-primary" href="{{ route('reservation.stage1') }}">Make a reservation</a>
+            <p>Belum ada reservasi di peramban ini.</p>
+            <a class="button button-primary" href="{{ route('reservation.stage1') }}">Buat reservasi</a>
         </section>
     @else
         <div class="history-toolbar no-print" style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;">
-            <p>{{ $reservations->count() }} reservation(s) in this browser.</p>
+            <p>Jumlah reservasi di peramban ini: {{ $reservations->count() }}</p>
             <div style="display: flex; gap: 8px;">
                 @if ($reservations->count() > 1)
-                    <button id="toggle-history-btn" class="button button-secondary" type="button" onclick="toggleHistory()">Show all history</button>
+                    <button id="toggle-history-btn" class="button button-secondary" type="button" onclick="toggleHistory()">Tampilkan semua riwayat</button>
                 @endif
-                <button class="button button-secondary" type="button" onclick="window.print()">Print receipts</button>
+                <button class="button button-secondary" type="button" onclick="window.print()">Cetak bukti reservasi</button>
             </div>
         </div>
 
         <div class="history-list">
             @foreach ($reservations as $index => $reservation)
                 @php
-                    $reservationDate = \Carbon\Carbon::parse($reservation->reservation_date);
+                    $reservationDate = \Carbon\Carbon::parse($reservation->reservation_date)->locale('id');
                     $reservationTime = \Carbon\Carbon::parse($reservation->reservation_time);
                     $paymentStatus = $reservation->deposit_status ?? 'not_required';
+                    $statusLabels = [
+                        'draft' => 'Draf',
+                        'pending_payment' => 'Menunggu pembayaran',
+                        'confirmed' => 'Dikonfirmasi',
+                        'expired' => 'Kedaluwarsa',
+                    ];
+                    $paymentStatusLabels = [
+                        'pending' => 'Menunggu pembayaran',
+                        'paid' => 'Lunas',
+                        'failed' => 'Gagal',
+                        'expired' => 'Kedaluwarsa',
+                        'not_required' => 'Tidak diperlukan',
+                    ];
+                    $areaLabels = [
+                        'Regular' => 'Reguler',
+                        'Booth' => 'Bilik',
+                    ];
                 @endphp
 
                 <!-- Kartu ke-2 dan seterusnya diberi class is-hidden secara bawaan -->
                 <article class="history-card {{ $index > 0 ? 'is-hidden' : '' }}" data-reservation-item>
                     <header class="history-card-heading">
                         <div>
-                            <p class="eyebrow">Reservation receipt #{{ $reservation->id }}</p>
-                            <h2>Table {{ $reservation->table_number }}</h2>
+                            <p class="eyebrow">Bukti reservasi #{{ $reservation->id }}</p>
+                            <h2>Meja {{ $reservation->table_number }}</h2>
                         </div>
                         <span class="history-status {{ $reservation->status === 'confirmed' ? 'history-status-success' : 'history-status-pending' }}">
-                            {{ ucfirst($reservation->status) }}
+                            {{ $statusLabels[$reservation->status] ?? $reservation->status }}
                         </span>
                     </header>
 
                     <dl class="history-details">
-                        <div><dt>Date</dt><dd>{{ $reservationDate->format('d M Y') }}</dd></div>
-                        <div><dt>Time</dt><dd>{{ $reservationTime->format('H:i') }}</dd></div>
-                        <div><dt>Area</dt><dd>{{ $reservation->area_preference ?: '-' }}</dd></div>
-                        <div><dt>Guests</dt><dd>{{ $reservation->party_size }}</dd></div>
-                        <div><dt>Name</dt><dd>{{ $reservation->customer_name ?: '-' }}</dd></div>
-                        <div><dt>Phone</dt><dd>{{ $reservation->customer_phone ?: '-' }}</dd></div>
-                        <div><dt>Email</dt><dd>{{ $reservation->customer_email ?: '-' }}</dd></div>
+                        <div><dt>Tanggal</dt><dd>{{ $reservationDate->translatedFormat('d M Y') }}</dd></div>
+                        <div><dt>Waktu</dt><dd>{{ $reservationTime->format('H:i') }}</dd></div>
+                        <div><dt>Area</dt><dd>{{ $areaLabels[$reservation->area_preference] ?? ($reservation->area_preference ?: '-') }}</dd></div>
+                        <div><dt>Jumlah tamu</dt><dd>{{ $reservation->party_size }}</dd></div>
+                        <div><dt>Nama</dt><dd>{{ $reservation->customer_name ?: '-' }}</dd></div>
+                        <div><dt>Telepon</dt><dd>{{ $reservation->customer_phone ?: '-' }}</dd></div>
+                        <div><dt>Surel</dt><dd>{{ $reservation->customer_email ?: '-' }}</dd></div>
                         <div>
-                            <dt>Deposit status</dt>
-                            <dd>{{ ucfirst($paymentStatus) }}</dd>
+                            <dt>Status uang muka</dt>
+                            <dd>{{ $paymentStatusLabels[$paymentStatus] ?? $paymentStatus }}</dd>
                         </div>
                         <div>
-                            <dt>Deposit amount</dt>
+                            <dt>Jumlah uang muka</dt>
                             <dd>
                                 {{ $reservation->deposit_amount !== null
-                                    ? 'IDR ' . number_format((float) $reservation->deposit_amount, 0, '.', ',')
-                                    : 'Not set' }}
+                                    ? 'Rp ' . number_format((float) $reservation->deposit_amount, 0, ',', '.')
+                                    : 'Belum ditetapkan' }}
                             </dd>
                         </div>
                         @if ($reservation->status === 'pending_payment')
                             <div class="history-payment-action no-print">
-                                <dt>Payment</dt>
+                                <dt>Pembayaran</dt>
                                 <dd>
                                     <form method="POST" action="{{ route('reservation.stage5.store') }}">
                                         @csrf
                                         <input type="hidden" name="confirm_reservation" value="1">
-                                        <button class="button button-primary" type="submit">Continue payment</button>
+                                        <button class="button button-primary" type="submit">Lanjutkan pembayaran</button>
                                     </form>
                                 </dd>
                             </div>
                         @endif
                         @if ($reservation->special_requests)
                             <div class="history-special-requests">
-                                <dt>Special requests</dt>
+                                <dt>Permintaan khusus</dt>
                                 <dd>{!! nl2br(e($reservation->special_requests)) !!}</dd>
                             </div>
                         @endif
@@ -177,7 +194,7 @@
                         <p style="font-size: 9px; color: #666; margin-top: 4px; font-family: monospace;">testingapp.great-site.net</p>
                     </div>
 
-                    <p class="history-created" style="margin-top: 15px;">Created {{ \Carbon\Carbon::parse($reservation->created_at)->format('d M Y, H:i') }}</p>
+                    <p class="history-created" style="margin-top: 15px;">Dibuat {{ \Carbon\Carbon::parse($reservation->created_at)->locale('id')->translatedFormat('d M Y, H:i') }}</p>
                 </article>
             @endforeach
         </div>
@@ -203,7 +220,7 @@
             }
         });
 
-        btn.textContent = showAll ? 'Show latest only' : 'Show all history';
+        btn.textContent = showAll ? 'Tampilkan yang terbaru saja' : 'Tampilkan semua riwayat';
     }
 
     // Generate Barcode untuk semua kartu secara dinamis
