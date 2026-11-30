@@ -3,12 +3,12 @@
 namespace App\Http\Controllers;
 
 use App\Http\Requests\StoreStageOneRequest;
-use App\Models\RestaurantTable;
 use App\Models\Reservation;
 use App\Models\ReservationPayment;
+use App\Models\RestaurantTable;
 use App\Services\MidtransService;
-use Illuminate\Http\Request;
 use Carbon\Carbon;
+use Illuminate\Http\Request;
 
 class ReservationController extends Controller
 {
@@ -45,18 +45,18 @@ class ReservationController extends Controller
 
         if ($reservation) {
             $reservation->update([
-                'party_size'       => $validated['party_size'],
+                'party_size' => $validated['party_size'],
                 'reservation_date' => $validated['date'],
                 'reservation_time' => $validated['time'],
-                'table_number'     => null,
-                'area_preference'  => null,
+                'table_number' => null,
+                'area_preference' => null,
             ]);
         } else {
             $reservation = Reservation::create([
-                'party_size'       => $validated['party_size'],
+                'party_size' => $validated['party_size'],
                 'reservation_date' => $validated['date'],
                 'reservation_time' => $validated['time'],
-                'status'           => 'draft',
+                'status' => 'draft',
             ]);
 
             session(['reservation_id' => $reservation->id]);
@@ -64,7 +64,7 @@ class ReservationController extends Controller
 
         // SIMPAN KE ARRAY HISTORY AGAR TIDAK HILANG SAAT BUAT PESANAN BARU
         $history = session('reservation_history', []);
-        if (!in_array($reservation->id, $history)) {
+        if (! in_array($reservation->id, $history)) {
             session()->push('reservation_history', $reservation->id);
         }
 
@@ -76,7 +76,7 @@ class ReservationController extends Controller
         $reservationId = session('reservation_id');
         $reservation = Reservation::find($reservationId);
 
-        if (!$reservation || $reservation->status !== 'draft') {
+        if (! $reservation || $reservation->status !== 'draft') {
             return redirect()->route('reservation.stage1');
         }
 
@@ -96,8 +96,8 @@ class ReservationController extends Controller
             ->get()
             ->keyBy('table_number');
 
-        $requestedStart = Carbon::parse($reservation->reservation_date . ' ' . $reservation->reservation_time);
-        $requestedEnd   = $requestedStart->copy()->addHours(5); // Durasi 5 Jam
+        $requestedStart = Carbon::parse($reservation->reservation_date.' '.$reservation->reservation_time);
+        $requestedEnd = $requestedStart->copy()->addHours(5); // Durasi 5 Jam
 
         // KEDALUWARSAKAN PESANAN LAMA YANG GAGAL BAYAR (> 15 MENIT) AGAR MEJA KEMBALI HIJAU
         Reservation::where('status', 'pending_payment')
@@ -111,17 +111,17 @@ class ReservationController extends Controller
             ->where(function ($query) {
                 // Kecualikan draft yang sudah lebih dari 15 menit agar tidak menghalangi meja
                 $query->whereIn('status', ['pending_payment', 'confirmed'])
-                      ->orWhere(function ($q) {
-                          $q->where('status', 'draft')
+                    ->orWhere(function ($q) {
+                        $q->where('status', 'draft')
                             ->where('updated_at', '>=', now()->subMinutes(15));
-                      });
+                    });
             })
             ->get();
 
         $busyTables = [];
         foreach ($existingReservations as $exist) {
-            $existStart = Carbon::parse($exist->reservation_date . ' ' . $exist->reservation_time);
-            $existEnd   = $existStart->copy()->addHours(5); // Sesuaikan dengan batas 5 Jam
+            $existStart = Carbon::parse($exist->reservation_date.' '.$exist->reservation_time);
+            $existEnd = $existStart->copy()->addHours(5); // Sesuaikan dengan batas 5 Jam
 
             if ($existStart < $requestedEnd && $existEnd > $requestedStart) {
                 $busyTables[$exist->table_number] = $exist->status;
@@ -140,19 +140,19 @@ class ReservationController extends Controller
         ]);
 
         $reservationId = session('reservation_id');
-        $reservation   = Reservation::findOrFail($reservationId);
+        $reservation = Reservation::findOrFail($reservationId);
 
         $table = RestaurantTable::where('table_number', $request->table_number)
             ->where('is_active', true)
             ->where('seats', '>=', $reservation->party_size)
             ->first();
 
-        if (!$table) {
+        if (! $table) {
             return back()->withErrors(['table_number' => 'Meja tidak tersedia atau kapasitas tidak mencukupi.']);
         }
 
-        $requestedStart = Carbon::parse($reservation->reservation_date . ' ' . $reservation->reservation_time);
-        $requestedEnd   = $requestedStart->copy()->addHours(5); // 5 Jam
+        $requestedStart = Carbon::parse($reservation->reservation_date.' '.$reservation->reservation_time);
+        $requestedEnd = $requestedStart->copy()->addHours(5); // 5 Jam
 
         // Cek kembali ketersediaan untuk mencegah 2 orang menekan simpan meja di detik yang sama
         $isOccupied = Reservation::where('table_number', $table->table_number)
@@ -160,15 +160,16 @@ class ReservationController extends Controller
             ->whereIn('status', ['draft', 'pending_payment', 'confirmed'])
             ->where(function ($query) {
                 $query->whereIn('status', ['pending_payment', 'confirmed'])
-                      ->orWhere(function ($q) {
-                          $q->where('status', 'draft')
+                    ->orWhere(function ($q) {
+                        $q->where('status', 'draft')
                             ->where('updated_at', '>=', now()->subMinutes(15));
-                      });
+                    });
             })
             ->get()
             ->contains(function ($exist) use ($requestedStart, $requestedEnd) {
-                $existStart = Carbon::parse($exist->reservation_date . ' ' . $exist->reservation_time);
-                $existEnd   = $existStart->copy()->addHours(5);
+                $existStart = Carbon::parse($exist->reservation_date.' '.$exist->reservation_time);
+                $existEnd = $existStart->copy()->addHours(5);
+
                 return $existStart < $requestedEnd && $existEnd > $requestedStart;
             });
 
@@ -177,7 +178,7 @@ class ReservationController extends Controller
         }
 
         $reservation->update([
-            'table_number'    => $table->table_number,
+            'table_number' => $table->table_number,
             'area_preference' => $table->area_name,
         ]);
 
@@ -189,10 +190,10 @@ class ReservationController extends Controller
         $reservationId = session('reservation_id');
         $reservation = Reservation::find($reservationId);
 
-        if (!$reservation || $reservation->status !== 'draft') {
+        if (! $reservation || $reservation->status !== 'draft') {
             return redirect()->route('reservation.stage1');
         }
-        if (!$reservation->table_number) {
+        if (! $reservation->table_number) {
             return redirect()->route('reservation.stage2');
         }
 
@@ -202,16 +203,25 @@ class ReservationController extends Controller
     public function storeStageThree(Request $request)
     {
         $request->validate([
-            'customer_name'  => ['required', 'string', 'max:150'],
+            'customer_name' => ['required', 'string', 'max:150'],
             'customer_phone' => ['required', 'string', 'regex:/^\+?[0-9().\s-]{7,30}$/'],
             'customer_email' => ['nullable', 'email', 'max:254'],
+        ], [
+            'customer_name.required' => 'Nama lengkap wajib diisi.',
+            'customer_name.string' => 'Nama lengkap harus berupa teks.',
+            'customer_name.max' => 'Nama lengkap maksimal 150 karakter.',
+            'customer_phone.required' => 'Nomor telepon atau WhatsApp wajib diisi.',
+            'customer_phone.string' => 'Nomor telepon harus berupa teks.',
+            'customer_phone.regex' => 'Format nomor telepon atau WhatsApp tidak valid.',
+            'customer_email.email' => 'Format alamat surel tidak valid.',
+            'customer_email.max' => 'Alamat surel maksimal 254 karakter.',
         ]);
 
         $reservationId = session('reservation_id');
-        $reservation   = Reservation::findOrFail($reservationId);
+        $reservation = Reservation::findOrFail($reservationId);
 
         $reservation->update([
-            'customer_name'  => trim($request->customer_name),
+            'customer_name' => trim($request->customer_name),
             'customer_phone' => trim($request->customer_phone),
             'customer_email' => $request->customer_email ? trim($request->customer_email) : null,
         ]);
@@ -224,7 +234,7 @@ class ReservationController extends Controller
         $reservationId = session('reservation_id');
         $reservation = Reservation::find($reservationId);
 
-        if (!$reservation || $reservation->status !== 'draft' || !$reservation->table_number || !$reservation->customer_name) {
+        if (! $reservation || $reservation->status !== 'draft' || ! $reservation->table_number || ! $reservation->customer_name) {
             return redirect()->route('reservation.stage1');
         }
 
@@ -233,10 +243,13 @@ class ReservationController extends Controller
 
     public function storeStageFour(Request $request)
     {
-        $request->validate(['special_requests' => ['nullable', 'string', 'max:2000']]);
+        $request->validate(['special_requests' => ['nullable', 'string', 'max:2000']], [
+            'special_requests.string' => 'Permintaan khusus harus berupa teks.',
+            'special_requests.max' => 'Permintaan khusus maksimal 2.000 karakter.',
+        ]);
 
         $reservationId = session('reservation_id');
-        $reservation   = Reservation::findOrFail($reservationId);
+        $reservation = Reservation::findOrFail($reservationId);
 
         $reservation->update([
             'special_requests' => $request->special_requests ? trim($request->special_requests) : null,
@@ -248,29 +261,32 @@ class ReservationController extends Controller
     public function stageFive()
     {
         $reservationId = session('reservation_id');
-        $reservation   = Reservation::find($reservationId);
+        $reservation = Reservation::find($reservationId);
 
-        if (!$reservation || !$reservation->table_number || !$reservation->customer_name) {
+        if (! $reservation || ! $reservation->table_number || ! $reservation->customer_name) {
             return redirect()->route('reservation.stage1');
         }
 
         $depositAmount = (int) env('RESTAURANT_DEPOSIT_AMOUNT', 100000);
-        $isSubmitted   = in_array($reservation->status, ['pending_payment', 'confirmed', 'expired']);
+        $isSubmitted = in_array($reservation->status, ['pending_payment', 'confirmed', 'expired']);
 
         return view('stages.stage-5', compact('reservation', 'depositAmount', 'isSubmitted'));
     }
 
     public function storeStageFive(Request $request, MidtransService $midtransService)
     {
-        $request->validate(['confirm_reservation' => ['required', 'accepted']]);
+        $request->validate(['confirm_reservation' => ['required', 'accepted']], [
+            'confirm_reservation.required' => 'Anda harus menyetujui detail reservasi dan ketentuannya.',
+            'confirm_reservation.accepted' => 'Anda harus menyetujui detail reservasi dan ketentuannya.',
+        ]);
 
         $reservationId = session('reservation_id');
-        $reservation   = Reservation::findOrFail($reservationId);
+        $reservation = Reservation::findOrFail($reservationId);
         $depositAmount = (int) env('RESTAURANT_DEPOSIT_AMOUNT', 100000);
 
         if ($reservation->status === 'draft') {
             $reservation->update([
-                'status'         => 'pending_payment',
+                'status' => 'pending_payment',
                 'deposit_amount' => $depositAmount,
                 'deposit_status' => 'pending',
             ]);
@@ -278,9 +294,14 @@ class ReservationController extends Controller
 
         try {
             $redirectUrl = $midtransService->startOrResumePayment($reservation, $depositAmount);
+
             return redirect()->away($redirectUrl);
         } catch (\Exception $e) {
-            return back()->withErrors(['midtrans' => $e->getMessage()]);
+            report($e);
+
+            return back()->withErrors([
+                'midtrans' => 'Pembayaran belum dapat diproses. Silakan coba lagi. Jika kendala berlanjut, hubungi pihak restoran.',
+            ]);
         }
     }
 
@@ -292,11 +313,11 @@ class ReservationController extends Controller
         // Cek Callback dari Midtrans
         if ($request->has('order_id')) {
             $orderId = $request->query('order_id');
-            
+
             // Ekstrak ID reservasi dari format 'booking-{id}-xxxxx' agar tidak hilang dari array sesi
             if (preg_match('/^booking-(\d+)-/', $orderId, $matches)) {
                 $resId = (int) $matches[1];
-                if (!in_array($resId, $historyIds)) {
+                if (! in_array($resId, $historyIds)) {
                     $historyIds[] = $resId;
                     session(['reservation_history' => $historyIds]);
                 }
@@ -306,13 +327,13 @@ class ReservationController extends Controller
 
             if ($paymentRecord) {
                 try {
-                    $statusResponse = $midtransService->apiRequest('GET', '/v2/' . rawurlencode($orderId) . '/status');
+                    $statusResponse = $midtransService->apiRequest('GET', '/v2/'.rawurlencode($orderId).'/status');
                     $transactionStatus = $statusResponse['transaction_status'] ?? '';
 
                     if (in_array($transactionStatus, ['settlement', 'capture'])) {
                         $paymentRecord->update(['status' => $transactionStatus]);
                         $paymentRecord->reservation->update([
-                            'status'         => 'confirmed',
+                            'status' => 'confirmed',
                             'deposit_status' => 'paid',
                         ]);
                     } elseif (in_array($transactionStatus, ['deny', 'cancel', 'expire'])) {

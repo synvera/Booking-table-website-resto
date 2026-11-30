@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="id">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -12,17 +12,23 @@
             background-color: #ffffff !important;
         }
     </style>
-    <title>{{ $isSubmitted ? 'Reservation Submitted' : 'Review Your Reservation' }}</title>
+    <title>{{ $isSubmitted ? 'Reservasi Terkirim' : 'Tinjau Reservasi Anda' }}</title>
 </head>
 <body>
 <main class="booking-page">
-    <nav class="page-home-navigation" aria-label="Page navigation">
-        <a class="page-home-link" href="{{ route('home') }}">Back to home</a>
-        <a class="page-home-link" href="{{ route('reservation.history') }}">Reservation history</a>
+    @php
+        $areaLabels = [
+            'Regular' => 'Reguler',
+            'Booth' => 'Bilik',
+        ];
+    @endphp
+    <nav class="page-home-navigation" aria-label="Navigasi halaman">
+        <a class="page-home-link" href="{{ route('home') }}">Kembali ke beranda</a>
+        <a class="page-home-link" href="{{ route('reservation.history') }}">Riwayat reservasi</a>
     </nav>
     <header class="page-heading">
-        <h1>{{ $isSubmitted ? 'Reservation submitted' : 'Review your reservation' }}</h1>
-        <p>{{ $isSubmitted ? 'Your reservation details are below.' : 'Please check your details before submitting your reservation.' }}</p>
+        <h1>{{ $isSubmitted ? 'Reservasi terkirim' : 'Tinjau reservasi Anda' }}</h1>
+        <p>{{ $isSubmitted ? 'Berikut detail reservasi Anda.' : 'Periksa kembali detail reservasi sebelum mengirimkannya.' }}</p>
     </header>
 
     @if ($errors->any())
@@ -36,69 +42,69 @@
             <h2>
                 @switch($reservation->status)
                     @case('pending_payment')
-                        Deposit payment is pending
+                        Menunggu pembayaran uang muka
                         @break
                     @case('expired')
-                        Reservation expired
+                        Reservasi kedaluwarsa
                         @break
                     @default
-                        Your reservation is confirmed
+                        Reservasi Anda telah dikonfirmasi
                 @endswitch
             </h2>
-            <p>Reservation reference: <strong>#{{ $reservation->id }}</strong></p>
+            <p>Nomor reservasi: <strong>#{{ $reservation->id }}</strong></p>
 
             @if ($reservation->status === 'pending_payment')
-                <p>The <strong>IDR {{ number_format((float) $reservation->deposit_amount, 0, '.', ',') }}</strong> deposit has not been verified. Your reservation will be confirmed automatically after successful payment.</p>
+                <p>Uang muka sebesar <strong>Rp {{ number_format((float) $reservation->deposit_amount, 0, ',', '.') }}</strong> belum terverifikasi. Reservasi Anda akan dikonfirmasi otomatis setelah pembayaran berhasil.</p>
 
                 <form method="POST" action="{{ route('reservation.stage5.store') }}">
                     @csrf
                     <!-- Input tersembunyi agar lolos validasi saat melanjutkan pembayaran -->
                     <input type="hidden" name="confirm_reservation" value="1">
-                    <button class="button button-primary" type="submit">Pay deposit now</button>
+                    <button class="button button-primary" type="submit">Bayar uang muka sekarang</button>
                 </form>
-                <p class="history-link"><a href="{{ route('reservation.history') }}">View reservation history</a></p>
+                <p class="history-link"><a href="{{ route('reservation.history') }}">Lihat riwayat reservasi</a></p>
             @elseif ($reservation->status === 'expired')
-                <p>The payment time limit has passed. This table is no longer held for your reservation. Please start a new reservation if you would still like to book.</p>
-                <a class="button button-primary" href="{{ route('reservation.stage1') }}">Start a new reservation</a>
+                <p>Batas waktu pembayaran telah berakhir. Meja ini tidak lagi ditahan untuk reservasi Anda. Silakan buat reservasi baru jika masih ingin memesan.</p>
+                <a class="button button-primary" href="{{ route('reservation.stage1') }}">Buat reservasi baru</a>
             @else
-                <p>Your deposit has been received. We look forward to welcoming you.</p>
-                <a class="button button-secondary" href="{{ route('reservation.history') }}">View reservation receipt</a>
+                <p>Uang muka Anda telah diterima. Kami menantikan kunjungan Anda.</p>
+                <a class="button button-secondary" href="{{ route('reservation.history') }}">Lihat bukti reservasi</a>
             @endif
         </section>
     @else
         <ul class="review-list">
-            <li><span class="review-label">Date</span><span class="review-value">{{ \Carbon\Carbon::parse($reservation->reservation_date)->format('F j, Y') }}</span></li>
+            <li><span class="review-label">Tanggal</span><span class="review-value">{{ \Carbon\Carbon::parse($reservation->reservation_date)->locale('id')->translatedFormat('j F Y') }}</span></li>
             
             <!-- Menampilkan rentang waktu 5 jam -->
             <li>
-                <span class="review-label">Time</span>
+                <span class="review-label">Waktu</span>
                     <span class="review-value">
-                        {{ \Carbon\Carbon::parse($reservation->reservation_time)->format('g:i A') }} &ndash; {{ \Carbon\Carbon::parse($reservation->reservation_time)->addHours(5)->format('g:i A') }}
-                        <br><small style="color: #666;">(5 hours max)</small>
+                        {{ \Carbon\Carbon::parse($reservation->reservation_time)->format('H:i') }} &ndash; {{ \Carbon\Carbon::parse($reservation->reservation_time)->addHours(5)->format('H:i') }}
+                        <br><small style="color: #666;">(maksimal 5 jam)</small>
                     </span>
             </li>
             
-            <li><span class="review-label">Guests</span><span class="review-value">{{ $reservation->party_size }}</span></li>
-            <li><span class="review-label">Area</span><span class="review-value">{{ $reservation->area_preference }}</span></li>
-            <li><span class="review-label">Table</span><span class="review-value">{{ $reservation->table_number }}</span></li>
-            <li><span class="review-label">Name</span><span class="review-value">{{ $reservation->customer_name }}</span></li>
-            <li><span class="review-label">Phone / WhatsApp</span><span class="review-value">{{ $reservation->customer_phone }}</span></li>
-            <li><span class="review-label">Email</span><span class="review-value">{{ $reservation->customer_email ?: 'Not provided' }}</span></li>
-            <li><span class="review-label">Special requests</span><span class="review-value">{!! nl2br(e($reservation->special_requests ?: '-')) !!}</span></li>
+            <li><span class="review-label">Jumlah tamu</span><span class="review-value">{{ $reservation->party_size }}</span></li>
+            <li><span class="review-label">Area</span><span class="review-value">{{ $areaLabels[$reservation->area_preference] ?? $reservation->area_preference }}</span></li>
+            <li><span class="review-label">Meja</span><span class="review-value">{{ $reservation->table_number }}</span></li>
+            <li><span class="review-label">Nama</span><span class="review-value">{{ $reservation->customer_name }}</span></li>
+            <li><span class="review-label">Telepon / WhatsApp</span><span class="review-value">{{ $reservation->customer_phone }}</span></li>
+            <li><span class="review-label">Surel</span><span class="review-value">{{ $reservation->customer_email ?: 'Tidak diisi' }}</span></li>
+            <li><span class="review-label">Permintaan khusus</span><span class="review-value">{!! nl2br(e($reservation->special_requests ?: '-')) !!}</span></li>
             <li>
-                <span class="review-label">Deposit</span>
-                <span class="review-value">Rp{{ number_format($depositAmount, 0, ',', '.') }}</span>
+                <span class="review-label">Uang muka</span>
+                <span class="review-value">Rp {{ number_format($depositAmount, 0, ',', '.') }}</span>
             </li>
         </ul>
 
         <section class="area-section">
-            <h2>Deposit Payment & Policies</h2>
-            <p>Deposit per booking: <strong>Rp{{ number_format($depositAmount, 0, ',', '.') }}</strong></p>
-            <p class="field-hint">Payments are securely processed through Midtrans. Payment method options will be displayed after you proceed.</p>
+            <h2>Pembayaran Uang Muka &amp; Ketentuan</h2>
+            <p>Uang muka per reservasi: <strong>Rp {{ number_format($depositAmount, 0, ',', '.') }}</strong></p>
+            <p class="field-hint">Pembayaran diproses dengan aman melalui Midtrans. Pilihan metode pembayaran akan ditampilkan setelah Anda melanjutkan.</p>
             
             <!-- Kotak Peringatan Batas 5 Jam -->
             <p class="notice" style="margin-top: 15px; font-weight: bold; color: #975a16; background-color: #feebc8; border: 1px solid #fbd38d;">
-                ⚠️ Important: To accommodate all our guests, table reservations are strictly limited to a maximum of 5 hours.
+                ⚠️ Penting: Agar semua tamu dapat terlayani, durasi penggunaan meja dibatasi maksimal 5 jam.
             </p>
         </section>
 
@@ -106,11 +112,11 @@
             @csrf
             <label class="reservation-confirmation">
                 <input type="checkbox" name="confirm_reservation" value="1" required>
-                <span>I confirm that the reservation details are correct and I agree to the 5-hour dining limit.</span>
+                <span>Saya menyatakan detail reservasi sudah benar dan menyetujui batas waktu penggunaan meja selama 5 jam.</span>
             </label>
             <div class="form-actions">
-                <a class="button button-secondary" href="{{ route('reservation.stage4') }}">Back</a>
-                <button class="button button-primary" type="submit">Pay Rp{{ number_format($depositAmount, 0, ',', '.') }} Deposit</button>
+                <a class="button button-secondary" href="{{ route('reservation.stage4') }}">Kembali</a>
+                <button class="button button-primary" type="submit">Bayar uang muka Rp {{ number_format($depositAmount, 0, ',', '.') }}</button>
             </div>
         </form>
     @endif

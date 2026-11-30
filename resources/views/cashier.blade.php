@@ -1,12 +1,12 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="id">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="color-scheme" content="light only">
     <link rel="icon" type="image/png" href="{{ asset('assets/brand/white.png') }}">
     <link rel="stylesheet" href="{{ asset('css/stage-flow.css') }}">
-    <title>Cashier Dashboard</title>
+    <title>Dasbor Kasir</title>
     <!-- Library JsBarcode untuk pemindaian barcode kasir -->
     <script src="https://cdn.jsdelivr.net/npm/jsbarcode@3.11.5/dist/JsBarcode.all.min.js"></script>
     <style>
@@ -138,15 +138,34 @@
 </head>
 <body>
 <main class="booking-page">
+    @php
+        $statusLabels = [
+            'draft' => 'Draf',
+            'pending_payment' => 'Menunggu pembayaran',
+            'confirmed' => 'Dikonfirmasi',
+            'expired' => 'Kedaluwarsa',
+        ];
+        $depositStatusLabels = [
+            'pending' => 'Menunggu pembayaran',
+            'paid' => 'Lunas',
+            'failed' => 'Gagal',
+            'expired' => 'Kedaluwarsa',
+            'not_required' => 'Tidak diperlukan',
+        ];
+        $areaLabels = [
+            'Regular' => 'Reguler',
+            'Booth' => 'Bilik',
+        ];
+    @endphp
     <nav class="page-home-navigation no-print">
-        <a class="page-home-link" href="{{ route('home') }}">Back to home</a>
+        <a class="page-home-link" href="{{ route('home') }}">Kembali ke beranda</a>
     </nav>
 
     @if (!$isAuthenticated)
         <!-- Form Login Kasir -->
         <div class="history-card" style="max-width: 400px; margin: 40px auto; padding: 24px;">
-            <h2 style="margin-bottom: 12px;">Cashier Login</h2>
-            <p style="font-size: 13px; color: #666; margin-bottom: 18px;">Please enter the cashier password to view and manage active bookings.</p>
+            <h2 style="margin-bottom: 12px;">Masuk Kasir</h2>
+            <p style="font-size: 13px; color: #666; margin-bottom: 18px;">Masukkan kata sandi kasir untuk melihat dan mengelola reservasi aktif.</p>
             
             @if ($errors->any())
                 <div style="margin-bottom: 14px;">
@@ -160,24 +179,24 @@
                 @csrf
                 <input type="hidden" name="action" value="login">
                 <div class="form-field" style="margin-bottom: 16px;">
-                    <label for="password">Password</label>
-                    <input type="password" id="password" name="password" required placeholder="Enter password">
+                    <label for="password">Kata sandi</label>
+                    <input type="password" id="password" name="password" required placeholder="Masukkan kata sandi">
                 </div>
-                <button type="submit" class="button button-primary" style="width: 100%;">Login</button>
+                <button type="submit" class="button button-primary" style="width: 100%;">Masuk</button>
             </form>
         </div>
     @else
         <header class="page-heading no-print" style="display: flex; justify-content: space-between; align-items: flex-start;">
             <div>
-                <h1>Cashier</h1>
-                <p>View active bookings and manage table availability.</p>
+                <h1>Kasir</h1>
+                <p>Lihat reservasi aktif dan kelola ketersediaan meja.</p>
             </div>
             <div style="display: flex; gap: 8px;">
-                <button class="button button-secondary" type="button" onclick="enableAudioAlerts()">Enable sound</button>
+                <button class="button button-secondary" type="button" onclick="enableAudioAlerts()">Aktifkan suara</button>
                 <form method="POST" action="{{ route('cashier.action') }}" style="margin: 0;">
                     @csrf
                     <input type="hidden" name="action" value="logout">
-                    <button class="button button-secondary" type="submit">Sign out</button>
+                    <button class="button button-secondary" type="submit">Keluar</button>
                 </form>
             </div>
         </header>
@@ -199,9 +218,9 @@
             <input type="hidden" name="action" value="delete">
 
             <div class="history-card no-print" style="margin-bottom: 24px;">
-                <h3>Delete bookings</h3>
+                <h3>Hapus reservasi</h3>
                 <p style="font-size: 13px; color: #666; margin-top: 4px;">
-                    Select any booking cards you want to delete. You can select multiple bookings, then verify your cashier password once.
+                    Pilih kartu reservasi yang ingin dihapus. Anda dapat memilih beberapa reservasi, lalu konfirmasikan dengan kata sandi kasir.
                 </p>
             </div>
 
@@ -210,7 +229,7 @@
                 <div class="history-list" style="display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 20px;">
                     @foreach ($reservations as $reservation)
                         @php
-                            $reservationDate = \Carbon\Carbon::parse($reservation->reservation_date);
+                            $reservationDate = \Carbon\Carbon::parse($reservation->reservation_date)->locale('id');
                             $reservationTime = \Carbon\Carbon::parse($reservation->reservation_time);
                             $barcodeCode = 'BK-' . $reservation->id . '-' . ($reservation->customer_phone ?: '000');
                         @endphp
@@ -222,52 +241,52 @@
                             <div class="card-top-bar">
                                 <div style="display: flex; align-items: center; gap: 8px;">
                                     <input type="checkbox" name="reservation_ids[]" value="{{ $reservation->id }}" onclick="event.stopPropagation()">
-                                    <span class="eyebrow" style="margin: 0;">RESERVATION RECEIPT #{{ $reservation->id }}</span>
+                                    <span class="eyebrow" style="margin: 0;">BUKTI RESERVASI #{{ $reservation->id }}</span>
                                 </div>
-                                <span class="history-status history-status-success">{{ ucfirst($reservation->status ?: 'Confirmed') }}</span>
+                                <span class="history-status history-status-success">{{ $statusLabels[$reservation->status] ?? ($reservation->status ?: 'Dikonfirmasi') }}</span>
                             </div>
 
-                            <h2 style="font-size: 22px; margin-bottom: 16px;">Table {{ $reservation->table_number }}</h2>
+                            <h2 style="font-size: 22px; margin-bottom: 16px;">Meja {{ $reservation->table_number }}</h2>
 
                             <dl class="history-details" style="font-size: 13px;">
                                 <div>
-                                    <dt>Date</dt>
-                                    <dd>{{ $reservationDate->format('d M Y') }}</dd>
+                                    <dt>Tanggal</dt>
+                                    <dd>{{ $reservationDate->translatedFormat('d M Y') }}</dd>
                                 </div>
                                 <div>
-                                    <dt>Time</dt>
+                                    <dt>Waktu</dt>
                                     <dd>{{ $reservationTime->format('H:i') }}</dd>
                                 </div>
                                 <div>
                                     <dt>Area</dt>
-                                    <dd>{{ $reservation->area_preference ?: 'Regular' }}</dd>
+                                    <dd>{{ $areaLabels[$reservation->area_preference] ?? ($reservation->area_preference ?: '-') }}</dd>
                                 </div>
                                 <div>
-                                    <dt>Guests</dt>
+                                    <dt>Jumlah tamu</dt>
                                     <dd>{{ $reservation->party_size }}</dd>
                                 </div>
                                 <div>
-                                    <dt>Name</dt>
-                                    <dd>{{ $reservation->customer_name ?: 'Guest' }}</dd>
+                                    <dt>Nama</dt>
+                                    <dd>{{ $reservation->customer_name ?: 'Tamu' }}</dd>
                                 </div>
                                 <div>
-                                    <dt>Phone</dt>
+                                    <dt>Telepon</dt>
                                     <dd>{{ $reservation->customer_phone ?: '-' }}</dd>
                                 </div>
                                 <div class="history-payment-reference">
-                                    <dt>Email</dt>
+                                    <dt>Surel</dt>
                                     <dd>{{ $reservation->customer_email ?: '-' }}</dd>
                                 </div>
                                 <div>
-                                    <dt>Deposit status</dt>
-                                    <dd>{{ ucfirst($reservation->deposit_status ?: 'Pending') }}</dd>
+                                    <dt>Status uang muka</dt>
+                                    <dd>{{ $depositStatusLabels[$reservation->deposit_status] ?? ($reservation->deposit_status ?: 'Menunggu pembayaran') }}</dd>
                                 </div>
                                 <div>
-                                    <dt>Deposit amount</dt>
-                                    <dd>IDR {{ number_format($reservation->deposit_amount ?: 100000, 0, ',', '.') }}</dd>
+                                    <dt>Jumlah uang muka</dt>
+                                    <dd>Rp {{ number_format($reservation->deposit_amount ?: 100000, 0, ',', '.') }}</dd>
                                 </div>
                                 <div class="history-special-requests">
-                                    <dt>Special requests</dt>
+                                    <dt>Permintaan khusus</dt>
                                     <dd>{{ $reservation->special_requests ?: '-' }}</dd>
                                 </div>
                             </dl>
@@ -282,32 +301,32 @@
                 </div>
 
                 <button type="button" class="button cashier-delete-floating no-print" onclick="openDeleteModal()">
-                    Delete selected bookings
+                    Hapus reservasi terpilih
                 </button>
             @else
                 <div class="history-card" style="text-align: center; padding: 32px 16px;">
-                    <p style="margin: 0; color: #666; font-size: 14px;">No active bookings found at the moment.</p>
+                    <p style="margin: 0; color: #666; font-size: 14px;">Tidak ada reservasi aktif saat ini.</p>
                 </div>
             @endif
 
             <!-- Modal Dialog Verifikasi Hapus -->
             <dialog id="delete-confirmation-dialog" class="cashier-delete-confirmation no-print">
                 <button type="button" class="cashier-dialog-close" onclick="closeDeleteModal()">&times;</button>
-                <h3>Delete Selected Bookings</h3>
-                <p>You are about to delete the selected bookings. Please enter the cashier password to verify:</p>
+                <h3>Hapus Reservasi Terpilih</h3>
+                <p>Anda akan menghapus reservasi yang dipilih. Masukkan kata sandi kasir untuk mengonfirmasi:</p>
                 <div class="form-field">
-                    <label for="verification_password">Cashier Password</label>
-                    <input type="password" id="verification_password" name="verification_password" placeholder="Enter password">
+                    <label for="verification_password">Kata sandi kasir</label>
+                    <input type="password" id="verification_password" name="verification_password" placeholder="Masukkan kata sandi">
                 </div>
                 <div class="cashier-dialog-actions" style="margin-top: 16px;">
-                    <button type="button" class="button button-secondary" onclick="closeDeleteModal()">Cancel</button>
-                    <button type="submit" class="button button-primary">Confirm Delete</button>
+                    <button type="button" class="button button-secondary" onclick="closeDeleteModal()">Batal</button>
+                    <button type="submit" class="button button-primary">Konfirmasi Penghapusan</button>
                 </div>
             </dialog>
         </form>
 
         <p class="no-print" style="font-size: 11px; color: #888; margin-top: 20px;">
-            Booking data refreshes automatically when there are updates. Checks run every 10 seconds. Enable sound to hear alerts.
+            Data reservasi diperbarui otomatis saat ada perubahan. Pemeriksaan dilakukan setiap 10 detik. Aktifkan suara untuk mendengar pemberitahuan.
         </p>
     @endif
 </main>
@@ -320,56 +339,56 @@
         <!-- Area Konten Struk yang dicetak -->
         <div id="print-area">
             <div class="modal-receipt-header">
-                <h3>RESERVATION RECEIPT</h3>
+                <h3>BUKTI RESERVASI</h3>
                 <p id="modalReceiptId">#000</p>
                 <p id="modalCreatedDate" style="font-size: 10px; color: #888;"></p>
             </div>
 
             <div class="receipt-detail-row">
-                <span>Customer Name:</span>
+                <span>Nama pelanggan:</span>
                 <span id="modalName">-</span>
             </div>
             <div class="receipt-detail-row">
-                <span>Phone:</span>
+                <span>Telepon:</span>
                 <span id="modalPhone">-</span>
             </div>
             <div class="receipt-detail-row">
-                <span>Email:</span>
+                <span>Surel:</span>
                 <span id="modalEmail">-</span>
             </div>
 
             <div class="receipt-divider"></div>
 
             <div class="receipt-detail-row">
-                <span>Reserved Table:</span>
-                <span id="modalTable" style="font-size: 15px;">Table -</span>
+                <span>Meja yang dipesan:</span>
+                <span id="modalTable" style="font-size: 15px;">Meja -</span>
             </div>
             <div class="receipt-detail-row">
-                <span>Area Preference:</span>
+                <span>Pilihan area:</span>
                 <span id="modalArea">-</span>
             </div>
             <div class="receipt-detail-row">
-                <span>Date & Time:</span>
+                <span>Tanggal &amp; waktu:</span>
                 <span id="modalDateTime">-</span>
             </div>
             <div class="receipt-detail-row">
-                <span>Number of Guests:</span>
-                <span id="modalGuests">- Person(s)</span>
+                <span>Jumlah tamu:</span>
+                <span id="modalGuests">- orang</span>
             </div>
 
             <div class="receipt-divider"></div>
 
             <div class="receipt-detail-row">
-                <span>Deposit Status:</span>
+                <span>Status uang muka:</span>
                 <span id="modalDepositStatus">-</span>
             </div>
             <div class="receipt-detail-row" style="font-size: 15px; margin-top: 6px;">
-                <span>Deposit Amount:</span>
-                <span id="modalDepositAmount">IDR 0</span>
+                <span>Jumlah uang muka:</span>
+                <span id="modalDepositAmount">Rp 0</span>
             </div>
 
             <div id="modalSpecialRequestBox" style="display: none;" class="receipt-divider">
-                <span style="font-size: 11px; color: #666;">Special Requests:</span>
+                <span style="font-size: 11px; color: #666;">Permintaan khusus:</span>
                 <p id="modalSpecialRequests" style="font-size: 12px; margin: 4px 0 0; color: #333;"></p>
             </div>
 
@@ -382,8 +401,8 @@
 
         <!-- Tombol Aksi Modal -->
         <div class="modal-actions no-print">
-            <button class="button button-primary" style="flex: 1;" onclick="window.print()">Print Receipt</button>
-            <button class="button button-secondary" style="flex: 1;" onclick="closeBookingModal()">Close</button>
+            <button class="button button-primary" style="flex: 1;" onclick="window.print()">Cetak bukti</button>
+            <button class="button button-secondary" style="flex: 1;" onclick="closeBookingModal()">Tutup</button>
         </div>
     </div>
 </div>
@@ -424,17 +443,26 @@
     }
 
     // Isi Data Modal
-    document.getElementById('modalReceiptId').textContent = 'ORDER #' + data.id;
-    document.getElementById('modalName').textContent = data.customer_name || 'Guest';
+    document.getElementById('modalReceiptId').textContent = 'RESERVASI #' + data.id;
+    document.getElementById('modalName').textContent = data.customer_name || 'Tamu';
     document.getElementById('modalPhone').textContent = data.customer_phone || '-';
     document.getElementById('modalEmail').textContent = data.customer_email || '-';
-    document.getElementById('modalTable').textContent = 'Table ' + data.table_number;
-    document.getElementById('modalArea').textContent = data.area_preference || 'Regular';
+    document.getElementById('modalTable').textContent = 'Meja ' + data.table_number;
+    document.getElementById('modalArea').textContent = {
+        Regular: 'Reguler',
+        Booth: 'Bilik'
+    }[data.area_preference] || data.area_preference || '-';
     document.getElementById('modalDateTime').textContent = data.reservation_date + ' | ' + data.reservation_time;
-    document.getElementById('modalGuests').textContent = data.party_size + ' Person(s)';
-    document.getElementById('modalDepositStatus').textContent = (data.deposit_status || 'Pending').toUpperCase();
+    document.getElementById('modalGuests').textContent = data.party_size + ' orang';
+    document.getElementById('modalDepositStatus').textContent = {
+        pending: 'Menunggu pembayaran',
+        paid: 'Lunas',
+        failed: 'Gagal',
+        expired: 'Kedaluwarsa',
+        not_required: 'Tidak diperlukan'
+    }[data.deposit_status] || data.deposit_status || '-';
     
-    const depositAmount = data.deposit_amount ? 'IDR ' + parseInt(data.deposit_amount).toLocaleString('id-ID') : 'IDR 100.000';
+    const depositAmount = data.deposit_amount ? 'Rp ' + parseInt(data.deposit_amount).toLocaleString('id-ID') : 'Rp 100.000';
     document.getElementById('modalDepositAmount').textContent = depositAmount;
 
     const reqBox = document.getElementById('modalSpecialRequestBox');
@@ -495,7 +523,7 @@
     }
 
     function enableAudioAlerts() {
-        alert('Audio alerts enabled.');
+        alert('Notifikasi suara diaktifkan.');
     }
 </script>
 </body>

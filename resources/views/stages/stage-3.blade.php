@@ -1,21 +1,21 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="id">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <link rel="icon" type="image/png" href="{{ asset('assets/brand/white.png') }}">
     <link rel="stylesheet" href="{{ asset('css/stage-flow.css') }}">
-    <title>Your Details</title>
+    <title>Detail Pemesan</title>
 </head>
 <body>
 <main class="booking-page">
-    <nav class="page-home-navigation" aria-label="Page navigation">
-        <a class="page-home-link" href="{{ route('home') }}">Back to home</a>
-        <a class="page-home-link" href="{{ route('reservation.history') }}">Reservation history</a>
+    <nav class="page-home-navigation" aria-label="Navigasi halaman">
+        <a class="page-home-link" href="{{ route('home') }}">Kembali ke beranda</a>
+        <a class="page-home-link" href="{{ route('reservation.history') }}">Riwayat reservasi</a>
     </nav>
     <header class="page-heading">
-        <h1>Your details</h1>
-        <p>Enter your contact details so the restaurant can confirm your reservation.</p>
+        <h1>Detail Anda</h1>
+        <p>Masukkan informasi kontak agar restoran dapat mengonfirmasi reservasi Anda.</p>
     </header>
 
     @if ($errors->any())
@@ -27,7 +27,7 @@
     <form method="POST" action="{{ route('reservation.stage3.store') }}">
         @csrf
         <div class="form-field">
-            <label for="customer-name">Full name</label>
+            <label for="customer-name">Nama lengkap</label>
             <input 
                 type="text" 
                 id="customer-name" 
@@ -39,7 +39,7 @@
         </div>
         
         <div class="form-field">
-            <label for="customer-phone">Phone or WhatsApp number</label>
+            <label for="customer-phone">Nomor telepon atau WhatsApp</label>
             <input 
                 type="tel" 
                 id="customer-phone" 
@@ -51,7 +51,7 @@
         </div>
         
         <div class="form-field">
-            <label for="customer-email">Email address <span class="field-hint">(optional)</span></label>
+            <label for="customer-email">Alamat surel <span class="field-hint">(opsional)</span></label>
             <input 
                 type="email" 
                 id="customer-email" 
@@ -62,8 +62,8 @@
         </div>
         
         <div class="form-actions">
-            <a class="button button-secondary" href="{{ route('reservation.stage2') }}">Back</a>
-            <button class="button button-primary" type="submit">Save and Continue</button>
+            <a class="button button-secondary" href="{{ route('reservation.stage2') }}">Kembali</a>
+            <button class="button button-primary" type="submit">Simpan dan Lanjutkan</button>
         </div>
     </form>
 </main>
